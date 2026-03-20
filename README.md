@@ -1,61 +1,68 @@
 <div align="center">
     <br/>
     <p>
-        <img src="web/static/favicon.png" title="cobalt" alt="cobalt logo" width="100" />
+        <img src="web/static/favicon.png" title="SoICT downloader" alt="SoICT downloader logo" width="100" />
+    </p>
+    <h1>SoICT downloader</h1>
+    <p>
+        low-key your deadline sidekick
+        <br/>
+        drop a link, dodge the watermark, and download what you need before assignment panic kicks in.
     </p>
     <p>
-        best way to save what you love
-        <br/>
-        <a href="https://cobalt.tools">
-            cobalt.tools
-        </a>
-    </p>
-    <p>
-        <a href="https://discord.gg/pQPt8HBUPu">
-            💬 community discord server
-        </a>
-        <br/>
-        <a href="https://x.com/justusecobalt">
-            🐦 twitter
-        </a>
-        <a href="https://bsky.app/profile/cobalt.tools">
-            🦋 bluesky
-        </a>
+        no watermark · youtube playlists · cobalt-based
     </p>
     <br/>
 </div>
 
-cobalt is a media downloader that doesn't piss you off. it's friendly, efficient, and doesn't have ads, trackers, paywalls or other nonsense.
+SoICT downloader is a fork of [cobalt](https://github.com/imputnet/cobalt), customized into my own downloader experience.
+The original cobalt project deserves full credit for the foundation, architecture, and most of the heavy lifting behind this repo.
 
-paste the link, get the file, move on. that simple, just how it should be.
+Paste the link, get the file, move on.
+That simple.
 
-### cobalt monorepo
-this monorepo includes source code for api, frontend, and related packages:
+### what it does
+- downloads media from supported links with a streamlined frontend
+- supports no-watermark downloads where available
+- handles youtube playlist flows from the landing page experience
+- keeps the project split into frontend, api, and shared packages inside one monorepo
+
+### project structure
 - [api tree & readme](/api/)
 - [web tree & readme](/web/)
 - [packages tree](/packages/)
+- [docs tree](/docs/)
 
-it also includes documentation in the [docs tree](/docs/):
-- [how to run a cobalt instance](/docs/run-an-instance.md)
-- [how to protect a cobalt instance](/docs/protect-an-instance.md)
-- [cobalt api instance environment variables](/docs/api-env-variables.md)
-- [cobalt api documentation](/docs/api.md)
+Helpful docs:
+- [how to run an instance](/docs/run-an-instance.md)
+- [how to protect an instance](/docs/protect-an-instance.md)
+- [api environment variables](/docs/api-env-variables.md)
+- [api documentation](/docs/api.md)
+
+### local development
+install dependencies with `pnpm install`.
+
+for frontend work:
+```bash
+cd web
+pnpm run dev
+```
+
+for backend work, make sure both `ffmpeg` and `yt-dlp` are installed and available in your `PATH` before starting the api.
+
+```bash
+cd api
+pnpm start
+```
+
+### credit
+this repository is based on cobalt, and this fork would not exist without the upstream project.
+if you reuse this code, please credit both this fork and the original [imputnet/cobalt](https://github.com/imputnet/cobalt) project where appropriate.
 
 ### ethics
-cobalt is a tool that makes downloading public content easier. it takes **zero liability**.
-the end user is responsible for what they download, how they use and distribute that content.
-cobalt never caches any content, it [works like a fancy proxy](/api/src/stream/).
-
-cobalt is in no way a piracy tool and cannot be used as such.
-it can only download free & publicly accessible content.
-same content can be downloaded via dev tools of any modern web browser.
-
-### contributing
-if you're considering contributing to cobalt, first of all, thank you! check the [contribution guidelines here](/CONTRIBUTING.md) before getting started, they'll help you do your best right away.
-
-### thank you
-cobalt is sponsored by [royalehosting.net](https://royalehosting.net/?partner=cobalt). a part of our infrastructure is hosted on their network. we really appreciate their kindness and support!
+this project makes downloading public content easier, but the end user is responsible for what they download, how they use it, and how they distribute it.
+it is not a piracy tool and should only be used for content that is free and publicly accessible.
 
 ### licenses
-for relevant licensing information, see the [api](api/README.md) and [web](web/README.md) READMEs.
+for package-specific licensing details, see the [api](api/README.md) and [web](web/README.md) READMEs.
 unless specified otherwise, the remainder of this repository is licensed under [AGPL-3.0](LICENSE).
