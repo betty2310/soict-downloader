@@ -18,6 +18,7 @@ import { verifyTurnstileToken } from "../security/turnstile.js";
 import { friendlyServiceName } from "../processing/service-alias.js";
 import { verifyStream } from "../stream/manage.js";
 import { createResponse, normalizeRequest, getIP } from "../processing/request.js";
+import { createLocalYtDlpURL, handleLocalYtDlpDownload, shouldUseLocalYtDlp } from "../processing/local-ytdlp.js";
 import { setupTunnelHandler } from "./itunnel.js";
 
 import * as APIKeys from "../security/api-keys.js";
@@ -263,6 +264,16 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         }
 
         try {
+            if (shouldUseLocalYtDlp(parsed.host, normalizedRequest)) {
+                const url = await createLocalYtDlpURL(normalizedRequest);
+                const { status, body } = createResponse("redirect", {
+                    url,
+                    filename: "video.mp4"
+                });
+
+                return res.status(status).json(body);
+            }
+
             const result = await match({
                 host: parsed.host,
                 patternMatch: parsed.patternMatch,
@@ -314,6 +325,23 @@ export const runAPI = async (express, app, __dirname, isPrimary = true) => {
         }
 
         return stream(res, streamInfo);
+    });
+
+    app.use('/yt-dlp-local', cors({
+        methods: ['GET'],
+        exposedHeaders: [
+            'Content-Length',
+            'Content-Disposition'
+        ],
+        ...corsConfig,
+    }));
+
+    app.get('/yt-dlp-local', apiTunnelLimiter, async (req, res) => {
+        if (!env.youtubeLocalYtdlp) {
+            return res.sendStatus(404);
+        }
+
+        return handleLocalYtDlpDownload(req, res);
     });
 
     app.get('/', (_, res) => {

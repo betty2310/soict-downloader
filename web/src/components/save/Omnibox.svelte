@@ -1,7 +1,4 @@
 <script lang="ts">
-    import env, { officialApiURL } from "$lib/env";
-
-    import { tick } from "svelte";
     import { page } from "$app/state";
     import { goto } from "$app/navigation";
     import { browser } from "$app/environment";
@@ -9,29 +6,16 @@
     import { t } from "$lib/i18n/translations";
 
     import dialogs from "$lib/state/dialogs";
-    import { link } from "$lib/state/omnibox";
-    import { hapticSwitch } from "$lib/haptics";
-    import { updateSetting } from "$lib/state/settings";
+    import { link, downloadButtonState } from "$lib/state/omnibox";
     import { savingHandler } from "$lib/api/saving-handler";
-    import { pasteLinkFromClipboard } from "$lib/clipboard";
     import { turnstileEnabled, turnstileSolved } from "$lib/state/turnstile";
 
     import type { Optional } from "$lib/types/generic";
-    import type { DownloadModeOption } from "$lib/types/settings";
 
     import ClearButton from "$components/save/buttons/ClearButton.svelte";
-    import DownloadButton from "$components/save/buttons/DownloadButton.svelte";
 
-    import Switcher from "$components/buttons/Switcher.svelte";
     import OmniboxIcon from "$components/save/OmniboxIcon.svelte";
-    import ActionButton from "$components/buttons/ActionButton.svelte";
     import CaptchaTooltip from "$components/save/CaptchaTooltip.svelte";
-    import SettingsButton from "$components/buttons/SettingsButton.svelte";
-
-    import IconMute from "$components/icons/Mute.svelte";
-    import IconMusic from "$components/icons/Music.svelte";
-    import IconSparkles from "$components/icons/Sparkles.svelte";
-    import IconClipboard from "$components/icons/Clipboard.svelte";
 
     let linkInput: Optional<HTMLInputElement>;
 
@@ -42,8 +26,7 @@
     };
 
     let isFocused = $state(false);
-    let isDisabled = $state(false);
-    let isLoading = $state(false);
+    let isLoading = $derived($downloadButtonState === "think" || $downloadButtonState === "check");
 
     let isHovered = $state(false);
 
@@ -77,32 +60,8 @@
         }
     });
 
-    const pasteClipboard = async () => {
-        if ($dialogs.length > 0 || isDisabled || isLoading) {
-            return;
-        }
-
-        hapticSwitch();
-
-        const pastedData = await pasteLinkFromClipboard();
-        if (!pastedData) return;
-
-        const linkMatch = pastedData.match(/https?\:\/\/[^\s]+/g);
-
-        if (linkMatch) {
-            $link = linkMatch[0].split('，')[0];
-
-            await tick(); // wait for button to render
-            savingHandler({ url: $link });
-        }
-    };
-
-    const changeDownloadMode = (mode: DownloadModeOption) => {
-        updateSetting({ save: { downloadMode: mode } });
-    };
-
     const handleKeydown = (e: KeyboardEvent) => {
-        if (!linkInput || $dialogs.length > 0 || isDisabled || isLoading) {
+        if (!linkInput || $dialogs.length > 0 || isLoading) {
             return;
         }
 
@@ -117,41 +76,10 @@
         if (["Escape", "Clear"].includes(e.key) && isFocused) {
             $link = "";
         }
-
-        if (e.target === linkInput) {
-            return;
-        }
-
-        switch (e.key) {
-            case "D":
-                pasteClipboard();
-                break;
-            case "J":
-                changeDownloadMode("auto");
-                break;
-            case "K":
-                changeDownloadMode("audio");
-                break;
-            case "L":
-                changeDownloadMode("mute");
-                break;
-            default:
-                break;
-        }
     };
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
-
-<!--
-    if you want to remove the community instance label,
-    refer to the license first https://github.com/imputnet/cobalt/tree/main/web#license
--->
-{#if env.DEFAULT_API !== officialApiURL}
-    <div id="instance-label">
-        {$t("save.label.community_instance")}
-    </div>
-{/if}
 
 <div id="omnibox">
     {#if $turnstileEnabled}
@@ -186,51 +114,25 @@
                 ? $t("a11y.save.link_area.turnstile")
                 : $t("a11y.save.link_area")}
             data-form-type="other"
-            disabled={isDisabled}
+            disabled={isLoading}
         />
 
         <ClearButton click={() => ($link = "")} />
-        <DownloadButton
-            url={$link}
-            bind:disabled={isDisabled}
-            bind:loading={isLoading}
-        />
     </div>
 
-    <div id="action-container">
-        <Switcher>
-            <SettingsButton
-                settingContext="save"
-                settingId="downloadMode"
-                settingValue="auto"
-            >
-                <IconSparkles />
-                {$t("save.auto")}
-            </SettingsButton>
-            <SettingsButton
-                settingContext="save"
-                settingId="downloadMode"
-                settingValue="audio"
-            >
-                <IconMusic />
-                {$t("save.audio")}
-            </SettingsButton>
-            <SettingsButton
-                settingContext="save"
-                settingId="downloadMode"
-                settingValue="mute"
-            >
-                <IconMute />
-                {$t("save.mute")}
-            </SettingsButton>
-        </Switcher>
+    <p id="navis-signoff">From Navis, SoICT with love ❤️</p>
 
-        <ActionButton id="paste" click={pasteClipboard}>
-            <IconClipboard />
-            <span id="paste-desktop-text">{$t("save.paste")}</span>
-            <span id="paste-mobile-text">{$t("save.paste.long")}</span>
-        </ActionButton>
-    </div>
+    <button
+        id="download-action"
+        disabled={!downloadable || isLoading}
+        onclick={() => savingHandler({ url: $link })}
+    >
+        {#if isLoading}
+            Downloading...
+        {:else}
+            Download
+        {/if}
+    </button>
 </div>
 
 <style>
@@ -239,7 +141,7 @@
         flex-direction: column;
         max-width: 640px;
         width: 100%;
-        gap: 6px;
+        gap: 10px;
         position: relative;
     }
 
@@ -262,10 +164,6 @@
         display: none;
     }
 
-    #input-container:not(.downloadable) :global(#download-button) {
-        display: none;
-    }
-
     #input-container.clear-visible {
         padding-right: var(--input-padding);
     }
@@ -273,14 +171,6 @@
     :global([dir="rtl"]) #input-container.clear-visible {
         padding-right: unset;
         padding-left: var(--input-padding);
-    }
-
-    #input-container.downloadable {
-        padding-right: 0;
-    }
-
-    #input-container.downloadable:dir(rtl) {
-        padding-left: 0;
     }
 
     #input-container.focused {
@@ -340,41 +230,39 @@
         opacity: 1;
     }
 
-    #action-container {
-        display: flex;
-        flex-direction: row;
-    }
-
-    #action-container {
-        justify-content: space-between;
-    }
-
-    #paste-mobile-text {
-        display: none;
-    }
-
-    #instance-label {
-        font-size: 13px;
-        color: var(--gray);
+    #download-action {
+        width: 100%;
+        padding: 12px 0;
+        font-size: 15px;
         font-weight: 500;
+        border-radius: var(--border-radius);
+        background-color: var(--secondary);
+        color: var(--primary);
+        cursor: pointer;
+        border: none;
+        transition: opacity 0.15s;
     }
 
-    @media screen and (max-width: 440px) {
-        #action-container {
-            flex-direction: column;
-            gap: 5px;
-        }
+    #navis-signoff {
+        margin: 0;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--gray);
+    }
 
-        #action-container :global(.button) {
-            width: 100%;
-        }
+    #download-action:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
 
-        #paste-mobile-text {
-            display: block;
+    @media (hover: hover) {
+        #download-action:hover:not(:disabled) {
+            opacity: 0.85;
         }
+    }
 
-        #paste-desktop-text {
-            display: none;
-        }
+    #download-action:active:not(:disabled) {
+        opacity: 0.75;
     }
 </style>

@@ -9,7 +9,7 @@ const defaultSettings: CobaltSettings = {
         useWebCodecs: false,
     },
     appearance: {
-        theme: "auto",
+        theme: "light",
         language: defaultLocale,
         autoLanguage: true,
         hideRemuxTab: false,
@@ -22,8 +22,7 @@ const defaultSettings: CobaltSettings = {
     },
     save: {
         alwaysProxy: false,
-        localProcessing:
-            device.supports.defaultLocalProcessing ? "preferred" : "disabled",
+        localProcessing: "disabled",
         audioBitrate: "128",
         audioFormat: "mp3",
         disableMetadata: false,

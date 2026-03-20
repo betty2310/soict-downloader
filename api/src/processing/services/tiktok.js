@@ -7,6 +7,7 @@ import { createStream } from "../../stream/manage.js";
 import { convertLanguageCode } from "../../misc/language-codes.js";
 
 const shortDomain = "https://vt.tiktok.com/";
+const tiktokUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
 
 export default async function(obj) {
     const cookie = new Cookie({});
@@ -16,7 +17,7 @@ export default async function(obj) {
         let html = await fetch(`${shortDomain}${obj.shortLink}`, {
             redirect: "manual",
             headers: {
-                "user-agent": genericUserAgent.split(' Chrome/1')[0]
+                "user-agent": tiktokUserAgent.split(' Chrome/1')[0]
             }
         }).then(r => r.text()).catch(() => {});
 
@@ -35,7 +36,7 @@ export default async function(obj) {
     // should always be /video/, even for photos
     const res = await fetch(`https://www.tiktok.com/@i/video/${postId}`, {
         headers: {
-            "user-agent": genericUserAgent,
+            "user-agent": tiktokUserAgent,
             cookie,
         }
     })

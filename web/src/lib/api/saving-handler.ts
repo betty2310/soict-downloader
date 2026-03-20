@@ -7,7 +7,7 @@ import { get } from "svelte/store";
 import { t } from "$lib/i18n/translations";
 import { downloadFile } from "$lib/download";
 import { createDialog } from "$lib/state/dialogs";
-import { downloadButtonState } from "$lib/state/omnibox";
+import { setDownloadButtonState } from "$lib/state/omnibox";
 import { createSavePipeline } from "$lib/task-manager/queue";
 
 import type { CobaltSaveRequestBody } from "$lib/types/api";
@@ -19,8 +19,6 @@ type SavingHandlerArgs = {
 }
 
 export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerArgs) => {
-    downloadButtonState.set("think");
-
     const error = (errorText: string) => {
         return createDialog({
             id: "save-error",
@@ -40,6 +38,8 @@ export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerAr
     const getSetting = lazySettingGetter(get(settings));
 
     if (!request && !url) return;
+
+    setDownloadButtonState("think");
 
     const selectedRequest = request || {
         url: url!,
@@ -72,12 +72,12 @@ export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerAr
     const response = await API.request(selectedRequest);
 
     if (!response) {
-        downloadButtonState.set("error");
+        setDownloadButtonState("error");
         return error(get(t)("error.api.unreachable"));
     }
 
     if (response.status === "error") {
-        downloadButtonState.set("error");
+        setDownloadButtonState("error");
 
         return error(
             get(t)(response.error.code, response?.error?.context)
@@ -85,7 +85,7 @@ export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerAr
     }
 
     if (response.status === "redirect") {
-        downloadButtonState.set("done");
+        setDownloadButtonState("done");
 
         return downloadFile({
             url: response.url,
@@ -94,29 +94,29 @@ export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerAr
     }
 
     if (response.status === "tunnel") {
-        downloadButtonState.set("check");
+        setDownloadButtonState("check");
 
         const probeResult = await API.probeCobaltTunnel(response.url);
 
         if (probeResult === 200) {
-            downloadButtonState.set("done");
+            setDownloadButtonState("done");
 
             return downloadFile({
                 url: response.url,
             });
         } else {
-            downloadButtonState.set("error");
+            setDownloadButtonState("error");
             return error(get(t)("error.tunnel.probe"));
         }
     }
 
     if (response.status === "local-processing") {
-        downloadButtonState.set("done");
+        setDownloadButtonState("done");
         return createSavePipeline(response, selectedRequest, oldTaskId);
     }
 
     if (response.status === "picker") {
-        downloadButtonState.set("done");
+        setDownloadButtonState("done");
         const buttons = [
             {
                 text: get(t)("button.done"),
@@ -146,6 +146,6 @@ export const savingHandler = async ({ url, request, oldTaskId }: SavingHandlerAr
         });
     }
 
-    downloadButtonState.set("error");
+    setDownloadButtonState("error");
     return error(get(t)("error.api.unknown_response"));
 }
